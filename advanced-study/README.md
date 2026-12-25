@@ -10,6 +10,7 @@
 | 06 | [벤치마크](benchmark.md) | 63건의 원시 기록과 탐색 토큰 |
 | 07 | [실제 PR 변경 재생](workflow.md#07--실제-readme-변경을-pr-에이전트에-넣기) | README 변경에서 추천까지 재현 |
 | 08 | 이 페이지 하단의 회고 | 작업에 맞는 경로 선택 |
+| 09–13 | [Skills over MCP](skills.md) | SKILL.md를 SDK와 실제 FUSE로 읽고 동일 PR에 적용하는 고정 절차 검증 |
 
 [프로젝트 홈](../README.md) · [실험 코드](../experiments) · [데이터](../experiments/results.csv)
 

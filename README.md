@@ -22,6 +22,8 @@
 
 [학습 순서와 회고](advanced-study/README.md) · [FUSE 실습](advanced-study/mcpfs.md) · [비교 실험](advanced-study/benchmark.md) · [측정 원본](experiments/results.csv)
 
+[Skills over MCP 실습](advanced-study/skills.md) · [PR 양식 추천 SKILL.md](skills/pr-template/SKILL.md)
+
 ## 🎯 프로젝트 개요: 30초 요약 (STAR)
 
 * **S (Situation / 문제)**
