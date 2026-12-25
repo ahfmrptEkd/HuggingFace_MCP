@@ -27,6 +27,11 @@ for index in range(size - 3):
 if __name__ == "__main__":
     if sys.argv[1:] == ["serve"]:
         pr.mcp.run()
+    elif len(sys.argv) == 3 and sys.argv[1] == "describe":
+        import inspect
+        fn = FUNCTIONS[sys.argv[2]]
+        print(fn.__name__, inspect.signature(fn))
+        print(inspect.getdoc(fn))
     elif sys.argv[1:] == ["list"]:
         print("\n".join(sorted(FUNCTIONS)))
     else:
