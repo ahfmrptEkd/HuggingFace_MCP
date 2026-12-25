@@ -14,6 +14,14 @@
 ---
 <br>
 
+## 2026 심화 연구 · PR 에이전트와 OpenAI MCPFS
+
+기존 PR 서버를 그대로 두고 Python SDK, Linux FUSE 기반 MCPFS, 로컬 CLI로 같은 README 변경을 분석했습니다. 세 경로 모두 `docs.md`를 추천했고, 별도로 기존 양식 7종을 사용한 **63건의 호출에서 파일명과 본문이 일치**했습니다.
+
+도구 3개에 별칭을 붙여 목록을 100개로 늘렸을 때 전체 스키마는 15,442토큰이었습니다. 도구 이름 목록에 선택한 스키마 하나를 더하면 843토큰, MCPFS 도움말 하나를 더하면 927토큰이었습니다. 모델 호출 없이 탐색 텍스트만 측정했습니다.
+
+[학습 순서와 회고](advanced-study/README.md) · [FUSE 실습](advanced-study/mcpfs.md) · [비교 실험](advanced-study/benchmark.md) · [측정 원본](experiments/results.csv)
+
 ## 🎯 프로젝트 개요: 30초 요약 (STAR)
 
 * **S (Situation / 문제)**
@@ -141,7 +149,7 @@ source .venv/bin/activate
 
 ### 2. 환경 변수 설정 (Unit 3 Module 3)
 
-`src/unit3/slack-notification/starter/` 디렉토리에 `.env` 파일을 생성하고 Slack Webhook URL을 설정합니다. ([`.env.example`](.env.example) 참조)
+`src/unit3/slack-notification/starter/` 디렉토리에 `.env` 파일을 생성하고 Slack Webhook URL을 설정합니다. ([`.env.example`](src/unit3/slack-notification/starter/.env.example) 참조)
 
 ```bash
 # src/unit3/slack-notification/starter/.env
@@ -218,6 +226,8 @@ uv run pytest test_server.py -v
 
 ```
 ├── README.md
+├── advanced-study/                      # 자체 심화 연구와 회고
+├── experiments/                         # 재현 코드와 측정값
 ├── src/
 │   ├── unit2/                           # MCP 기본 개념 학습
 │   │   ├── mcp-server/                  # Gradio 기반 MCP 서버
@@ -226,8 +236,8 @@ uv run pytest test_server.py -v
 │   └── unit3/                           # 실무 워크플로우 구현
 │       ├── build-mcp-server/            # Module 1: PR 템플릿 추천
 │       │   └── starter/
-│       │       ├── server.py
-│       │       └── templates/
+│       │       └── server.py
+│       ├── templates/                   # 공용 PR 양식 7개
 │       ├── github-actions-integration/  # Module 2: CI/CD 모니터링
 │       │   └── starter/
 │       │       ├── server.py
