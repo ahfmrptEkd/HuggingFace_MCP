@@ -1,279 +1,82 @@
-# 🤖 HuggingFace MCP 학습 및 실무 워크플로우 구축 프로젝트
+# MCP Engineering Lab
 
-> HuggingFace MCP 공식 과정을 기반으로 MCP 서버/클라이언트 구현부터 GitHub Actions 및 Slack을 연동한 실무 PR 자동화 워크플로우 구축까지
+**PR 양식 하나를 고르려면 에이전트가 모든 도구의 설명을 읽어야 할까?**
 
-![MCP Course Banner](https://github.com/user-attachments/assets/d26dcc5e-46cb-449e-aecb-49ece10d342a)
+Hugging Face MCP 과정에서 만든 PR 에이전트로 이 질문을 실험했습니다. 같은 Git 변경을 Python SDK, OpenAI MCPFS, 로컬 CLI에서 재생하고, 도구를 찾을 때 읽는 텍스트와 실행 시간을 따로 측정했습니다.
 
-![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Python](https://img.shields.io/badge/python-3.11+-blue.svg)
-![MCP](https://img.shields.io/badge/MCP-server--python-green.svg)
-![Gradio](https://img.shields.io/badge/gradio-latest-orange.svg)
+[실험 결과](advanced-study/benchmark.md) · [원시 데이터](experiments/results.csv) · [Skills over MCP](advanced-study/skills.md) · [강의 실습 기록](COURSE.md)
 
-*본 프로젝트는 HuggingFace MCP 공식 과정을 기반으로 합니다.*
+## 01 · 연구 개요
 
----
-<br>
+2025년 7월에는 Git 변경 분석, GitHub Actions 모니터링과 Slack 알림을 연결했습니다. 2026년 12월에는 그중 PR 양식 추천 기능을 분리해 도구의 탐색과 호출, 작업 지침 전달을 비교했습니다. **세 경로에서 각각 21건씩, 총 63건의 추천 파일명과 본문이 원본과 일치했습니다.**
 
-## 2026 심화 연구 · PR 에이전트와 OpenAI MCPFS
+## 02 · 같은 함수를 호출하는 세 경로
 
-기존 PR 서버를 그대로 두고 Python SDK, Linux FUSE 기반 MCPFS, 로컬 CLI로 같은 README 변경을 분석했습니다. 세 경로 모두 `docs.md`를 추천했고, 별도로 기존 양식 7종을 사용한 **63건의 호출에서 파일명과 본문이 일치**했습니다.
+```mermaid
+flowchart LR
+    A[Python SDK] -->|stdio| S[FastMCP 서버]
+    B[셸] --> F[MCPFS · Linux FUSE]
+    F -->|stdio| S
+    S --> P[Unit 3 PR 함수]
+    C[로컬 CLI] -->|직접 호출| P
+    P --> G[Git 변경 내역]
+    P --> T[PR 양식 7종]
+```
 
-도구 3개에 별칭을 붙여 목록을 100개로 늘렸을 때 전체 스키마는 15,442토큰이었습니다. 도구 이름 목록에 선택한 스키마 하나를 더하면 843토큰, MCPFS 도움말 하나를 더하면 927토큰이었습니다. 모델 호출 없이 탐색 텍스트만 측정했습니다.
+[실제 README 변경](advanced-study/workflow.md)을 재생하면 세 경로 모두 `docs.md`를 추천합니다. 별도 실습에서는 [PR 작업 지침](skills/pr-template/SKILL.md)을 MCP 리소스로 제공하고 SDK와 FUSE가 읽은 내용이 원문과 같은지 확인합니다.
 
-[학습 순서와 회고](advanced-study/README.md) · [FUSE 실습](advanced-study/mcpfs.md) · [비교 실험](advanced-study/benchmark.md) · [측정 원본](experiments/results.csv)
+## 03 · 학습 순서
 
-[Skills over MCP 실습](advanced-study/skills.md) · [PR 양식 추천 SKILL.md](skills/pr-template/SKILL.md)
+| 단계 | 질문 | 자료 |
+|---|---|---|
+| 1. MCP 기초 | 클라이언트와 서버는 무엇을 교환할까? | [개념](docs/Unit1.md) · [감정 분석 서버](docs/Unit2.md) |
+| 2. PR 자동화 | 도구와 프롬프트로 CI 결과를 어떻게 전달할까? | [Unit 3](docs/Unit3.md) · [구현](src/unit3) |
+| 3. 프로토콜과 MCPFS | 버전 협상과 파일 마운트는 어떻게 연결될까? | [명세 비교](advanced-study/README.md) · [FUSE 실습](advanced-study/mcpfs.md) |
+| 4. 컨텍스트 설계 | 어떤 정보를 먼저 보여 줄까? | [탐색 전략](advanced-study/workflow.md) · [벤치마크](advanced-study/benchmark.md) |
+| 5. Agent Skills | 지침을 읽는 것과 적용하는 것은 어떻게 다를까? | [Skills over MCP](advanced-study/skills.md) · [검증 코드](experiments/skills_demo.py) |
 
-## 🎯 프로젝트 개요: 30초 요약 (STAR)
+## 04 · 도구를 찾을 때 읽는 텍스트
 
-* **S (Situation / 문제)**
-  
-  AI 모델과 외부 도구/데이터 소스를 연동하는 것은 M x N 통합 문제로 인해 복잡하고 비효율적입니다. 개발자는 AI 모델이 git 변경사항 분석, CI/CD 상태 모니터링, 팀 알림 발송 등 실제 개발 워크플로우와 원활하게 상호작용할 수 있는 표준화된 방법이 필요했습니다.
+단위는 o200k_base 토큰입니다. 전체 SDK는 모든 스키마를 읽습니다. 나머지 세 열은 도구 이름 목록과 후보 하나의 스키마 또는 도움말을 합산했습니다.
 
-* **T (Task / 목표)**
-  
-  HuggingFace의 MCP(Model Context Protocol) 과정을 통해 MCP의 기본 개념을 학습하고, 이를 실제 개발 워크플로우에 적용하는 **PR 에이전트(PR Agent)**를 구축하는 것이 목표였습니다. 구체적으로는 **PR 템플릿 추천**, **GitHub Actions 모니터링**, **Slack 알림 자동화** 기능을 구현하고자 했습니다.
+| 도구 수 | 전체 SDK | 선택 SDK | MCPFS | CLI |
+|---:|---:|---:|---:|---:|
+| 3 | 454 | 163 | 247 | 79 |
+| 30 | 4,603 | 352 | 436 | 268 |
+| 100 | 15,442 | 843 | 927 | 759 |
 
-* **A (Action / 해결)**
+원래 함수 세 개에 별칭을 붙여 목록을 늘렸습니다. 추천 유형은 코드가 제공했습니다. 이 결과로 모델의 도구 선택 정확도나 실제 API 비용 절감률을 추정할 수 없습니다. [측정 조건과 호출 시간](advanced-study/benchmark.md)
 
-  1. **Unit 2 (기본 구현)**: Gradio를 활용하여 TextBlob 기반 감정 분석 MCP 서버와 HuggingFace.js/SmolAgents 클라이언트를 구현하고 Hugging Face Spaces에 배포했습니다.
+## 05 · 기술 선택
 
-  2. **Unit 3 (실무 워크플로우)**: `FastMCP`를 사용하여 PR 에이전트 서버를 구축했습니다.
-     * **Module 1**: `git diff` 분석 및 PR 템플릿 추천 도구 (`analyze_file_changes`, `get_pr_templates`, `suggest_template`) 구현.
-     * **Module 2**: GitHub Actions 웹훅을 처리하고(`webhook_server.py`), CI/CD 상태를 모니터링하는 도구(`get_recent_actions_events`, `get_workflow_status`) 및 관련 프롬프트(`analyze_ci_results` 등) 구현. Cloudflare Tunnel을 이용한 로컬 테스트 환경 구축.
-     * **Module 3**: CI/CD 결과를 Slack으로 자동 알림하는 도구(`send_slack_notification`) 및 서식 프롬프트(`format_ci_failure_alert` 등) 구현.
+- **반복되는 CI 작업**에는 도구 이름과 인자를 알고 있으므로 SDK로 바로 호출합니다.
+- **셸에서 탐색하는 작업**에는 MCPFS를 사용해 이름을 훑고 필요한 도움말을 엽니다. FUSE 지원과 서버 신뢰 여부를 먼저 확인합니다.
+- **추천 규칙 디버깅**에는 CLI로 함수를 직접 호출합니다. 이 구현은 호출마다 Python 프로세스를 새로 시작합니다.
 
-* **R (Result / 결과)**
-  
-  * **핵심 산출물**: Git 변경사항 분석, GitHub Actions 모니터링, Slack 알림 기능을 갖춘 **완전한 PR 에이전트 MCP 서버**를 성공적으로 구축했습니다.
-  * **기술적 성과**: MCP의 핵심 요소인 **Tools**와 **Prompts**를 모두 활용하여 복잡한 개발 워크플로우를 자동화하는 시스템을 구현했습니다. `uv`를 통한 효율적인 패키지 관리 및 `pytest`를 활용한 테스트 코드를 작성했습니다.
+## 06 · 실행하기
 
----
-<br>
-
-## 🛠️ 기술적 구현 (Action): 핵심 의사결정
-
-이 프로젝트는 MCP 개념을 실제 개발 워크플로우에 적용하는 과정에 중점을 둡니다.
-
-### 1. Unit 2: MCP 기본 개념 학습 및 구현
-
-* **Gradio 기반 MCP 서버/클라이언트**: Gradio의 내장 MCP 지원을 활용하여 신속하게 웹 기반 서버(`mcp-server/app.py`)와 클라이언트(`mcp-client/app.py`)를 구축했습니다. 이를 통해 MCP 통신 흐름과 기본 구조를 학습했습니다.
-  * **Tool**: TextBlob을 이용한 감정 분석 기능을 MCP Tool로 노출.
-* **다양한 클라이언트 연동**: 동일한 Gradio 서버에 HuggingFace.js 기반 웹 클라이언트와 Python 기반 SmolAgents(`mcp-tiny_agent/agent.json`)를 연동하여 MCP의 상호 운용성을 확인했습니다.
-* **Hugging Face Spaces 배포**: 개발된 Gradio 서버를 Spaces에 배포하여 원격 MCP 서버 운영 경험을 쌓았습니다.
-
-### 2. Unit 3: 실무 워크플로우 자동화 (PR 에이전트)
-
-* **FastMCP 서버 채택**: Unit 3에서는 Gradio 대신 Python 기반의 `FastMCP` 라이브러리를 사용하여 보다 세밀한 제어가 가능한 독립형 MCP 서버를 구축했습니다 (`unit3/.../server.py`).
-
-* **Module 1 (PR 생성 보조)**:
-  * **`analyze_file_changes` Tool**: `subprocess`를 사용하여 `git diff` 명령어를 실행하고, 변경된 파일 목록, 통계, diff 내용을 JSON 형식으로 반환합니다. 대규모 diff 출력을 제어하기 위해 `max_diff_lines` 매개변수를 추가했습니다.
-  * **`get_pr_templates` / `suggest_template` Tools**: 로컬 `templates/` 디렉토리에서 PR 템플릿을 로드하고, 사용자가 제공한 변경 유형(`change_type`)에 기반하여 가장 적합한 템플릿을 추천하는 로직을 구현했습니다. 이는 AI가 판단할 수 있도록 원시 데이터(템플릿 목록, 변경 요약)를 제공하는 MCP 철학을 따릅니다.
-
-* **Module 2 (CI/CD 모니터링)**:
-  * **Webhook 처리**: 별도의 `aiohttp` 기반 웹훅 서버(`webhook_server.py`)를 구축하여 GitHub Actions 이벤트를 수신하고, 이를 `github_events.json` 파일에 저장합니다. 이는 MCP 서버와 비동기적으로 작동합니다.
-  * **`get_recent_actions_events` / `get_workflow_status` Tools**: `github_events.json` 파일을 읽어 최근 CI/CD 이벤트나 특정 워크플로우의 최신 상태를 조회하는 기능을 구현했습니다.
-  * **MCP Prompts 도입**: `@mcp.prompt()` 데코레이터를 사용하여 `analyze_ci_results`, `troubleshoot_workflow_failure` 등 표준화된 분석 워크플로우를 정의했습니다. 이는 Claude Code와 같은 클라이언트 AI에게 특정 작업을 수행하도록 지시하는 가이드 역할을 합니다.
-
-* **Module 3 (팀 커뮤니케이션)**:
-  * **`send_slack_notification` Tool**: `requests` 라이브러리를 사용하여 Slack Incoming Webhook URL (`SLACK_WEBHOOK_URL` 환경 변수)로 메시지를 전송하는 기능을 구현했습니다. Slack 마크다운을 지원합니다.
-  * **서식 Prompts**: `format_ci_failure_alert`, `format_ci_success_summary` 등 Slack 메시지 서식을 정의하는 프롬프트를 추가했습니다. 이는 AI가 CI/CD 결과를 기반으로 일관된 형식의 알림을 생성하도록 유도합니다.
-  * **End-to-End Workflow**: GitHub 이벤트 발생 → Webhook 서버 수신 → MCP 서버의 Tools/Prompts 호출 (Claude Code 경유) → Slack 알림 발송으로 이어지는 완전 자동화 워크플로우를 완성했습니다.
-
----
-<br>
-
-## 📊 결과 및 성과 (Result)
-
-* **MCP 과정 이수**: HuggingFace MCP 과정의 Unit 1(이론), Unit 2(기본 구현), Unit 3(실무 응용) 학습 목표 달성.
-* **실용적 MCP 서버 구현**: 실제 개발 환경에서 유용하게 사용될 수 있는 PR 관리 및 CI/CD 모니터링 자동화 워크플로우를 MCP 서버로 구현했습니다.
-* **Tools와 Prompts 통합**: MCP의 핵심 기능인 Tools(기능 실행)와 Prompts(워크플로우 가이드)를 효과적으로 조합하여 사용하는 방법을 시연했습니다.
-* **테스트 및 문서화**: 각 모듈별 테스트 코드(`test_server.py`)와 수동 테스트 가이드(`manual_test.md`)를 작성하여 코드의 신뢰성과 재현성을 확보했습니다.
-
----
-<br>
-
-## 💡 주요 학습 포인트 (Learnings)
-
-* **MCP의 가치**: M x N 통합 문제를 해결하고 AI 모델과 외부 시스템 간의 상호 운용성을 높이는 MCP의 중요성을 실제 구현을 통해 이해했습니다.
-* **MCP 서버 설계**: `FastMCP`를 사용하여 Tools와 Prompts를 정의하고, 비동기 처리를 통해 효율적인 서버를 구축하는 방법을 학습했습니다.
-* **AI와의 협업**: 복잡한 로직을 직접 구현하기보다, AI(Claude Code 등)가 판단하고 작업을 수행할 수 있도록 적절한 데이터와 가이드(Prompts)를 제공하는 방식의 유연성과 강력함을 경험했습니다.
-* **워크플로우 자동화**: Webhook, MCP 서버, 외부 API(Slack)를 연동하여 실제 개발 프로세스를 자동화하는 시스템 아키텍처 설계 및 구현 능력을 향상시켰습니다.
-
----
-<br>
-
-## 🚀 기술 스택
-
-| 구분 | 기술 | 설명 |
-|:-----|:-----|:-----|
-| **MCP** | `mcp-server-python` (`FastMCP`), Gradio MCP | MCP 서버 구현 라이브러리 |
-| **언어** | Python 3.11+ | 메인 프로그래밍 언어 |
-| **웹 프레임워크** | Gradio (Unit 2), `aiohttp` (Unit 3 Webhook) | 웹 인터페이스 및 웹훅 서버 구축 |
-| **패키지 관리** | `uv` | Python 패키지 설치 및 환경 관리 |
-| **테스팅** | `pytest`, `pytest-asyncio` | 단위 및 통합 테스트 |
-| **API 연동** | `requests` (Slack), `subprocess` (Git) | 외부 API 및 로컬 명령어 실행 |
-| **NLP (Unit 2)** | `textblob` | 감정 분석 라이브러리 |
-| **인프라 (선택)** | Hugging Face Spaces (Unit 2 배포), Cloudflare Tunnel (Unit 3 로컬 테스트) | 서버 배포 및 로컬 개발 환경 외부 노출 |
-| **클라이언트** | HuggingFace.js (Unit 2), SmolAgents (Unit 2), Claude Code (Unit 3), `mcp-remote` (원격 서버 프록시) | MCP 서버와 상호작용하는 다양한 클라이언트 |
-
-*기술 스택은 `src/unit3/pyproject.toml`, `src/unit2/.../requirements.txt` 파일에서 확인 가능합니다.*
-
----
-<br>
-
-## 🚀 시작하기 (Getting Started)
-
-### 전제 조건
-
-* Python 3.11 이상
-* [uv 패키지 매니저](https://docs.astral.sh/uv/getting-started/installation/) 설치
-* Git 기본 지식
-* (Unit 3) GitHub 계정 및 저장소
-* (Unit 3 Module 3) Slack 워크스페이스 및 Incoming Webhook URL
-* (Unit 3) Claude Code (또는 다른 MCP 클라이언트)
-<br>
-
-### 1. 환경 설정 (Unit 3 기준)
+Python 3.12로 저장소 루트에서 아래 명령을 실행하면 [기록된 CSV](experiments/results.csv)의 63건을 검사하고 표를 다시 계산합니다. 네트워크나 API 키가 필요 없습니다.
 
 ```bash
-# 저장소 클론
-git clone https://github.com/ahfmrptekd/HuggingFace_MCP.git
-cd HuggingFace_MCP/src/unit3
-
-# 의존성 설치 (개발/테스트 도구 포함)
-uv sync --all-extras
-
-# 가상환경 활성화 (uv sync 시 자동으로 생성됨)
-source .venv/bin/activate
+python experiments/report.py
 ```
-<br>
 
-### 2. 환경 변수 설정 (Unit 3 Module 3)
-
-`src/unit3/slack-notification/starter/` 디렉토리에 `.env` 파일을 생성하고 Slack Webhook URL을 설정합니다. ([`.env.example`](src/unit3/slack-notification/starter/.env.example) 참조)
+실제 호출에는 전체 Git 이력과 [Linux FUSE 실습 환경](advanced-study/mcpfs.md)이 필요합니다. 해당 가이드에서 가상환경과 PATH를 설정한 뒤 같은 셸에서 실행합니다.
 
 ```bash
-# src/unit3/slack-notification/starter/.env
-SLACK_WEBHOOK_URL="https://hooks.slack.com/services/YOUR/WEBHOOK/URL"
-```
-<br>
-
-### 3. 프로젝트별 실행
-
-각 모듈의 서버는 독립적으로 실행할 수 있습니다. (Unit 3 기준)
-
-```bash
-# Module 1: 기본 MCP 서버
-cd src/unit3/build-mcp-server/starter
-uv run server.py
-
-# Module 2: GitHub Actions 통합
-cd src/unit3/github-actions-integration/starter
-# 터미널 1: Webhook 서버 실행
-python webhook_server.py
-# 터미널 2: MCP 서버 실행
-uv run server.py
-# 터미널 3 (선택): Cloudflare Tunnel 실행 (GitHub Webhook 연동 시)
-# cloudflared tunnel --url http://localhost:8080
-
-# Module 3: Slack 알림 시스템
-cd src/unit3/slack-notification/starter
-# 터미널 1: Webhook 서버 실행
-python webhook_server.py
-# 터미널 2: MCP 서버 실행 (SLACK_WEBHOOK_URL 환경 변수 필요)
-uv run server.py
-```
-<br>
-
-### 4. Claude Code와 연동 (Unit 3 서버)
-
-Claude Code 설정에서 MCP 서버를 등록합니다. **`cwd` (Current Working Directory) 경로를 실제 프로젝트 경로로 변경해야 합니다.**
-
-```json
-// Claude Code Settings (settings.json)
-{
-  "mcpServers": {
-    "pr-agent-slack": { // MCP 서버 이름 (임의 지정 가능)
-      "command": "uv",
-      "args": ["run", "server.py"],
-      // !!! 아래 cwd 경로를 실제 프로젝트의 Module 3 서버 경로로 수정하세요 !!!
-      "cwd": "/absolute/path/to/HuggingFace_MCP/src/unit3/slack-notification/starter"
-    }
-  }
-}
+unshare -Urm python experiments/compare.py
+unshare -Urm python experiments/skills_demo.py
+unshare -Urm python experiments/recovery.py
 ```
 
-Claude Code를 재시작하면 서버가 연결됩니다.
+[전체 벤치마크 재실행](advanced-study/benchmark.md) · [강의 서버 실행과 테스트](COURSE.md)
 
----
-<br>
+## 07 · 실험에서 배운 점
 
-## 🧪 테스트 실행 (Unit 3 기준)
+100개 조건에서 선택 SDK와 MCPFS의 탐색량 차이는 84토큰이었습니다. 같은 SDK에서 전체 스키마 대신 후보 하나만 읽었을 때는 14,599토큰이 줄었습니다. 이 실험에서는 먼저 보여 주는 정보의 범위가 큰 차이를 만들었습니다.
 
-각 모듈 디렉토리 내에서 `pytest`를 사용하여 테스트를 실행할 수 있습니다.
+스킬 실습에서는 일반 MCP 리소스로 지침을 읽고 Python의 고정 규칙으로 분류했습니다. 다음 검증 과제는 모델이 직접 지침을 읽고 문서와 코드가 섞인 PR에서 추천을 보류하는지 확인하는 것입니다.
 
-```bash
-# 특정 모듈의 테스트 실행 (예: Module 3)
-cd src/unit3/slack-notification/starter
-uv run pytest test_server.py -v
-```
+## 08 · 출처와 수료 기록
 
-수동 테스트 및 End-to-End 테스트는 각 모듈의 `manual_test.md` 파일을 참조하세요.
-
----
-<br>
-
-## 📁 프로젝트 구조
-
-```
-├── README.md
-├── advanced-study/                      # 자체 심화 연구와 회고
-├── experiments/                         # 재현 코드와 측정값
-├── src/
-│   ├── unit2/                           # MCP 기본 개념 학습
-│   │   ├── mcp-server/                  # Gradio 기반 MCP 서버
-│   │   ├── mcp-client/                  # Gradio 기반 MCP 클라이언트
-│   │   └── mcp-tiny_agent/              # SmolAgents 클라이언트
-│   └── unit3/                           # 실무 워크플로우 구현
-│       ├── build-mcp-server/            # Module 1: PR 템플릿 추천
-│       │   └── starter/
-│       │       └── server.py
-│       ├── templates/                   # 공용 PR 양식 7개
-│       ├── github-actions-integration/  # Module 2: CI/CD 모니터링
-│       │   └── starter/
-│       │       ├── server.py
-│       │       └── webhook_server.py
-│       └── slack-notification/          # Module 3: Slack 알림
-│           └── starter/
-│               ├── server.py
-│               ├── webhook_server.py
-│               └── test_server.py
-└── docs/                                # 문서 및 가이드
-```
-
----
-<br>
-
-## 📄 라이선스
-
-이 프로젝트는 원본 HuggingFace MCP 과정의 라이선스를 따릅니다. 자세한 내용은 [LICENSE](src/unit3/LICENSE) 파일을 참조하세요.
-
-## 📚 인용 및 참고자료
-
-이 프로젝트는 HuggingFace의 공식 Model Context Protocol 과정을 기반으로 합니다:
-
-```bibtex
-@misc{mcp-course,
-  author = {Burtenshaw, Ben and Notov, Alex},
-  title = {The Model Context Protocol Course},
-  year = {2025},
-  howpublished = {\url{https://github.com/huggingface/mcp-course}},
-  note = {GitHub repository - Unit 3 Implementation},
-}
-```
----
-
-## 🙏 감사의 말
-
-이 프로젝트는 HuggingFace 팀이 제공한 훌륭한 [MCP Course](https://github.com/huggingface/mcp-course)를 기반으로 합니다.
+[Hugging Face MCP Course](https://github.com/huggingface/mcp-course) · [기초 수료증](docs/Fundmental_mcp_certificate.webp) · [자동화 수료증](docs/Production_automation_mcp_certificate.webp) · [저장소 라이선스](LICENSE) · [Unit 3 라이선스](src/unit3/LICENSE)
